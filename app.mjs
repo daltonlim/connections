@@ -29,7 +29,7 @@ const arrowOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -GROUP_SIZE, Arrow
 const messages = {
   correct: 'Nice match!',
   duplicate: 'Already guessed!',
-  'one-away': 'One away! Three words in your last guess belong together.',
+  'one-away': 'One away!',
   incorrect: 'Not quite!',
   'out-of-mistakes': 'Out of mistakes.',
   lost: 'Here are the answers.',
