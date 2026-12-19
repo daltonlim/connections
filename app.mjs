@@ -20,7 +20,7 @@ const keepPlayingButton = document.querySelector('#keep-playing');
 const showAnswersButton = document.querySelector('#show-answers');
 const archiveForm = document.querySelector('#archive');
 const dateInput = document.querySelector('#puzzle-date');
-const puzzleTitle = document.querySelector('#puzzle-title');
+const activeDate = document.querySelector('#active-puzzle-date');
 const previousDay = document.querySelector('#previous-day');
 const nextDay = document.querySelector('#next-day');
 const archiveStatus = document.querySelector('#archive-status');
@@ -125,10 +125,10 @@ function renderState() {
 }
 
 function renderGame() {
-  const title = `Connections - ${game.puzzle.date}`;
-  if (puzzleTitle.textContent !== title) {
-    puzzleTitle.textContent = title;
-    document.title = title;
+  const { date } = game.puzzle;
+  if (activeDate.dateTime !== date) {
+    activeDate.dateTime = date;
+    activeDate.textContent = formatPuzzleDate(date);
   }
   renderBoard();
   renderState();
