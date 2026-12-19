@@ -24,6 +24,8 @@ const activeDate = document.querySelector('#active-puzzle-date');
 const previousDay = document.querySelector('#previous-day');
 const nextDay = document.querySelector('#next-day');
 const archiveStatus = document.querySelector('#archive-status');
+const controls = document.querySelector('.controls');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const loadPuzzle = createPuzzleLoader();
 const arrowOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -GROUP_SIZE, ArrowDown: GROUP_SIZE };
 const messages = {
@@ -100,6 +102,27 @@ function renderBoard() {
   }
   tiles = outcome === 'lost' || outcome === 'won' ? [] : remainingWords(game).map(wordTile);
   board.replaceChildren(...groups.map(groupRow), ...tiles);
+  board.inert = controls.inert = false;
+}
+
+async function animateMatch(solvedGame, matchedTiles) {
+  const animate = !reducedMotion.matches && typeof board.animate === 'function';
+  if (animate) {
+    board.inert = controls.inert = true;
+    await Promise.allSettled(matchedTiles.map(tile => tile.animate(
+      { opacity: [1, 0] },
+      { duration: 180, easing: 'ease-in', fill: 'forwards' },
+    ).finished));
+    if (game !== solvedGame) return;
+  }
+
+  renderBoard();
+  if (animate) {
+    board.children[solvedGame.solved.length - 1].animate(
+      { opacity: [0, 1] },
+      { duration: 240, easing: 'ease-out' },
+    );
+  }
 }
 
 function renderState() {
@@ -263,7 +286,8 @@ deselectButton.addEventListener('click', () => {
   tiles[0]?.focus();
 });
 
-submitButton.addEventListener('click', () => {
+submitButton.addEventListener('click', async () => {
+  const { selected } = game;
   const { game: next, feedback } = submit(game);
   const outcome = result(next);
   if (next !== game) {
@@ -271,9 +295,12 @@ submitButton.addEventListener('click', () => {
     save();
   }
 
-  if (feedback === 'correct') renderBoard();
-  renderState();
   status.textContent = messages[outcome] ?? messages[feedback] ?? '';
+  if (feedback === 'correct') {
+    await animateMatch(next, tiles.filter(tile => selected.includes(tile.dataset.word)));
+    if (game !== next) return;
+  }
+  renderState();
   if (outcome === 'out-of-mistakes') showDecision();
   else if (outcome === 'won') restartButton.focus();
   else if (feedback === 'correct') tiles[0]?.focus();
