@@ -1,31 +1,19 @@
-export const GROUP_SIZE = 4;
+import { DEFAULT_PUZZLE, GROUP_SIZE } from './puzzles.mjs';
+
 export const MAX_MISTAKES = 4;
 
-export const WORDS = Object.freeze([
-  'GREEN', 'FISH', 'COMMON', 'AQUARIUM',
-  'ARIEL', 'FILTER', 'QUAD', 'LEG',
-  'FERRET', 'TAG', 'CANCEL', 'FUMBLE',
-  'STICKER', 'SQUARE', 'ROOT', 'CAPTION',
-]);
-
-export const GROUPS = [
-  { color: 'yellow', title: 'Social media post add-ons', words: ['CAPTION', 'FILTER', 'STICKER', 'TAG'] },
-  { color: 'green', title: 'Open public spaces', words: ['COMMON', 'GREEN', 'QUAD', 'SQUARE'] },
-  { color: 'blue', title: 'Search, with “around”', words: ['FERRET', 'FISH', 'FUMBLE', 'ROOT'] },
-  { color: 'purple', title: 'Zodiac signs with the last letter changed', words: ['AQUARIUM', 'ARIEL', 'CANCEL', 'LEG'] },
-];
-
-export function newGame() {
-  return { order: [...WORDS], selected: [], solved: [], attempts: [], mistakes: MAX_MISTAKES };
+export function newGame(puzzle = DEFAULT_PUZZLE) {
+  const game = { puzzle, order: [...puzzle.words], selected: [], solved: [], attempts: [], mistakes: MAX_MISTAKES };
+  return puzzle.fixedOrder ? game : shuffle(game);
 }
 
 export function result(game) {
-  if (game.solved.length === GROUPS.length) return 'won';
+  if (game.solved.length === game.puzzle.groups.length) return 'won';
   return game.mistakes === 0 ? 'lost' : 'playing';
 }
 
 export function remainingWords(game) {
-  const solvedWords = new Set(game.solved.flatMap(index => GROUPS[index].words));
+  const solvedWords = new Set(game.solved.flatMap(index => game.puzzle.groups[index].words));
   return game.order.filter(word => !solvedWords.has(word));
 }
 
@@ -52,7 +40,7 @@ export function submit(game) {
   }
 
   const next = { ...game, attempts: [...attempts, selected] };
-  const matchCounts = GROUPS.map(group => group.words.filter(word => selected.includes(word)).length);
+  const matchCounts = game.puzzle.groups.map(group => group.words.filter(word => selected.includes(word)).length);
   const match = matchCounts.indexOf(GROUP_SIZE);
   if (match !== -1) {
     return { game: { ...next, solved: [...solved, match], selected: [] }, feedback: 'correct' };
@@ -75,11 +63,11 @@ export function shuffle(game, random = Math.random) {
   return { ...game, order: [...game.order.filter(word => !remaining.includes(word)), ...remaining] };
 }
 
-export function restoreGame(saved) {
-  const initial = newGame();
-  if (!Array.isArray(saved?.order) || saved.order.length !== WORDS.length
-      || !WORDS.every(word => saved.order.includes(word))
-      || !Array.isArray(saved.attempts) || saved.attempts.length > GROUPS.length + MAX_MISTAKES - 1) {
+export function restoreGame(saved, puzzle = DEFAULT_PUZZLE) {
+  const initial = newGame(puzzle);
+  if (!Array.isArray(saved?.order) || saved.order.length !== puzzle.words.length
+      || !puzzle.words.every(word => saved.order.includes(word))
+      || !Array.isArray(saved.attempts) || saved.attempts.length > puzzle.groups.length + MAX_MISTAKES - 1) {
     return initial;
   }
 

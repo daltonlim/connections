@@ -20,8 +20,35 @@ body {
 .game {
   width: min(100% - 24px, 640px);
   margin-inline: auto;
-  padding-block: clamp(48px, 22vh, 162px) 28px;
+  padding-block: clamp(28px, 14vh, 108px) 28px;
   text-align: center;
+}
+
+.archive {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.archive input,
+.archive button {
+  min-height: 36px;
+  border: 1px solid #73736e;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  padding-inline: 8px;
+}
+
+.archive-status {
+  min-height: 1.2em;
+  margin: 4px 0 8px;
+  color: var(--selected);
+  font-size: 13px;
 }
 
 .instructions {
@@ -56,6 +83,18 @@ button:focus-visible {
   background: var(--tile);
   font-size: clamp(11px, 3.25vw, 20px);
   font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.tile--long {
+  font-size: clamp(10px, 2.8vw, 16px);
+}
+
+.tile img {
+  display: block;
+  width: 100%;
+  height: calc(var(--tile-height) - 8px);
+  object-fit: contain;
 }
 
 .tile[aria-pressed="true"] {

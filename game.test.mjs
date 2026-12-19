@@ -1,10 +1,11 @@
 import { deepEqual, equal, notDeepEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  GROUPS, MAX_MISTAKES, WORDS, deselect, newGame, remainingWords,
-  restoreGame, result, shuffle, submit, toggleWord,
+  MAX_MISTAKES, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
+import { DEFAULT_PUZZLE } from './puzzles.mjs';
 
+const { words: WORDS, groups: GROUPS } = DEFAULT_PUZZLE;
 const oneAway = ['CAPTION', 'FILTER', 'STICKER', 'FISH'];
 const misses = [
   oneAway,
@@ -83,9 +84,9 @@ test('using all four mistakes ends the game and progress can be restored', () =>
 
 test('shuffle preserves selected words, solved groups, and the set of remaining words', () => {
   const solved = guess(newGame(), GROUPS[0].words).game;
-  const selected = toggleWord(solved, 'GREEN');
+  const selected = toggleWord(solved, 'FISH');
   const shuffled = shuffle(selected, () => 0);
-  deepEqual(shuffled.selected, ['GREEN']);
+  deepEqual(shuffled.selected, ['FISH']);
   deepEqual(shuffled.solved, [0]);
   deepEqual(remainingWords(shuffled).sort(), remainingWords(selected).sort());
   notDeepEqual(remainingWords(shuffled), remainingWords(selected));
@@ -109,4 +110,17 @@ test('invalid saved data starts a fresh game', () => {
   for (const progress of invalid) {
     deepEqual(restoreGame(progress), newGame());
   }
+});
+
+test('a different date uses its own tiles, solutions, and saved attempts', () => {
+  const groups = GROUPS.map(group => ({ ...group, words: group.words.map(word => `${word}!`) }));
+  const puzzle = { date: '2023-06-12', fixedOrder: false, words: groups.flatMap(group => group.words), groups };
+  const initial = newGame(puzzle);
+  deepEqual([...initial.order].sort(), [...puzzle.words].sort());
+  strictEqual(toggleWord(initial, WORDS[0]), initial);
+  const dateGame = guess(initial, groups[0].words).game;
+  deepEqual(dateGame.solved, [0]);
+  deepEqual(restoreGame(saved(dateGame), puzzle), dateGame);
+  deepEqual(restoreGame(saved(dateGame)), newGame());
+  deepEqual(restoreGame(saved(newGame()), puzzle).solved, []);
 });

@@ -2,16 +2,21 @@
 
 A standalone, dependency-free recreation of the four-by-four word game in the screenshot. The original board is included, and your progress is saved in your browser.
 
+Play at [daltonlim.github.io/connections](https://daltonlim.github.io/connections/). Choose a **Puzzle date** and click **Load** to play a past puzzle. Each date has its own saved progress and shareable link.
+
 ## Run locally
 
 ```sh
 cd ~/git/connections
+node scripts/prepare-puzzles.mjs
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Pick four words that share a connection, then press **Submit**. If exactly three belong to the same group, you'll see **One away!** You have four mistakes to find all four groups. Shuffle reorders the remaining words without changing your selections.
 
 Use Tab or the arrow keys to navigate word tiles, Enter or Space to select, and Escape to clear your selection.
+
+The archive starts on June 12, 2023. The Pages workflow refreshes it daily using the [Connections Answers archive](https://github.com/Eyefyre/NYT-Connections-Answers) and the official New York Times puzzle JSON for gaps and image puzzles. The screenshot puzzle is bundled and works without the generated archive.
 
 ## Test
 

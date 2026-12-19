@@ -1,9 +1,8 @@
 import {
-  GROUP_SIZE, GROUPS, MAX_MISTAKES, deselect, newGame, remainingWords,
-  restoreGame, result, shuffle, submit, toggleWord,
+  MAX_MISTAKES, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
+import { DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, createPuzzleLoader, isPuzzleDate, localDate } from './puzzles.mjs';
 
-const STORAGE_KEY = 'connections-screenshot-v1';
 const board = document.querySelector('#board');
 const dots = document.querySelector('#mistake-dots');
 const mistakeCount = document.querySelector('#mistake-count');
@@ -12,6 +11,10 @@ const shuffleButton = document.querySelector('#shuffle');
 const deselectButton = document.querySelector('#deselect');
 const submitButton = document.querySelector('#submit');
 const restartButton = document.querySelector('#restart');
+const archiveForm = document.querySelector('#archive');
+const dateInput = document.querySelector('#puzzle-date');
+const archiveStatus = document.querySelector('#archive-status');
+const loadPuzzle = createPuzzleLoader();
 const arrowOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -GROUP_SIZE, ArrowDown: GROUP_SIZE };
 const messages = {
   correct: 'Nice match!',
@@ -22,27 +25,32 @@ const messages = {
   won: 'You found all four groups!',
 };
 
-let game = load();
+let game = loadProgress(DEFAULT_PUZZLE);
 let tiles = [];
+let currentRequest = 0;
 
-function load() {
+function storageKey(puzzle) {
+  return puzzle.date === DEFAULT_PUZZLE.date ? 'connections-screenshot-v1' : `connections-${puzzle.date}-v1`;
+}
+
+function loadProgress(puzzle) {
   try {
-    return restoreGame(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    return restoreGame(JSON.parse(localStorage.getItem(storageKey(puzzle))), puzzle);
   } catch {
-    return newGame();
+    return newGame(puzzle);
   }
 }
 
 function save() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ order: game.order, attempts: game.attempts }));
+    localStorage.setItem(storageKey(game.puzzle), JSON.stringify({ order: game.order, attempts: game.attempts }));
   } catch {
     // The puzzle still works if browser storage is unavailable.
   }
 }
 
 function groupRow(index) {
-  const { color, title, words } = GROUPS[index];
+  const { color, title, words } = game.puzzle.groups[index];
   const row = document.createElement('section');
   row.className = `group group--${color}`;
   const heading = document.createElement('h2');
@@ -57,8 +65,18 @@ function wordTile(word) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'tile';
+  button.classList.toggle('tile--long', word.length > 10);
   button.dataset.word = word;
-  button.textContent = word;
+  const image = game.puzzle.images && Object.hasOwn(game.puzzle.images, word) && game.puzzle.images[word];
+  if (image) {
+    const img = document.createElement('img');
+    img.src = image;
+    img.alt = word;
+    img.addEventListener('error', () => { button.textContent = word; }, { once: true });
+    button.append(img);
+  } else {
+    button.textContent = word;
+  }
   return button;
 }
 
@@ -66,7 +84,7 @@ function renderBoard() {
   const outcome = result(game);
   const groups = [...game.solved];
   if (outcome === 'lost') {
-    groups.push(...GROUPS.map((_, index) => index).filter(index => !groups.includes(index)));
+    groups.push(...game.puzzle.groups.map((_, index) => index).filter(index => !groups.includes(index)));
   }
   tiles = outcome === 'playing' ? remainingWords(game).map(wordTile) : [];
   board.replaceChildren(...groups.map(groupRow), ...tiles);
@@ -93,6 +111,44 @@ function updateSelection(next) {
   game = next;
   renderState();
 }
+
+async function showDate(date) {
+  const request = ++currentRequest;
+  if (!isPuzzleDate(date)) {
+    archiveStatus.textContent = `Choose a date between ${FIRST_PUZZLE_DATE} and today.`;
+    return;
+  }
+  dateInput.value = date;
+  archiveStatus.textContent = `Loading ${date}…`;
+  try {
+    const puzzle = await loadPuzzle(date);
+    if (request !== currentRequest) return;
+    if (!puzzle) {
+      archiveStatus.textContent = `No puzzle available for ${date}. Still showing ${game.puzzle.date}.`;
+      return;
+    }
+    if (date !== game.puzzle.date) {
+      game = loadProgress(puzzle);
+      save();
+      renderBoard();
+      renderState();
+      status.textContent = messages[result(game)] ?? '';
+    }
+    const url = new URL(location.href);
+    url.searchParams.set('date', date);
+    history.replaceState(null, '', url);
+    archiveStatus.textContent = `Showing ${date}.`;
+  } catch {
+    if (request === currentRequest) {
+      archiveStatus.textContent = `Could not load the archive. Try again. Still showing ${game.puzzle.date}.`;
+    }
+  }
+}
+
+archiveForm.addEventListener('submit', event => {
+  event.preventDefault();
+  showDate(dateInput.value);
+});
 
 board.addEventListener('click', event => {
   const tile = event.target.closest('.tile');
@@ -145,7 +201,7 @@ submitButton.addEventListener('click', () => {
 });
 
 restartButton.addEventListener('click', () => {
-  game = newGame();
+  game = newGame(game.puzzle);
   save();
   renderBoard();
   renderState();
@@ -161,3 +217,8 @@ for (let index = 0; index < MAX_MISTAKES; index++) {
 renderBoard();
 renderState();
 status.textContent = messages[result(game)] ?? '';
+dateInput.min = FIRST_PUZZLE_DATE;
+dateInput.max = localDate();
+dateInput.value = game.puzzle.date;
+const requestedDate = new URLSearchParams(location.search).get('date');
+if (requestedDate !== null) showDate(requestedDate);

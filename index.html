@@ -9,6 +9,12 @@
   </head>
   <body>
     <main class="game" aria-label="Connections">
+      <form id="archive" class="archive">
+        <label for="puzzle-date">Puzzle date</label>
+        <input id="puzzle-date" name="date" type="date" required>
+        <button type="submit">Load</button>
+      </form>
+      <p id="archive-status" class="archive-status" role="status" aria-atomic="true"></p>
       <h1 class="instructions">Create four groups of four!</h1>
       <div id="board" class="board" aria-label="Puzzle board"></div>
       <div id="mistakes" class="mistakes">
