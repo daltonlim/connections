@@ -1,7 +1,7 @@
 import {
   MAX_MISTAKES, chooseEnd, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
-import { DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, createPuzzleLoader, isPuzzleDate, localDate } from './puzzles.mjs';
+import { DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, LAST_PUZZLE_DATE, createPuzzleLoader, isPuzzleDate } from './puzzles.mjs';
 
 const board = document.querySelector('#board');
 const dots = document.querySelector('#mistake-dots');
@@ -158,7 +158,7 @@ function updateSelection(next) {
 async function showDate(date) {
   const request = ++currentRequest;
   if (!isPuzzleDate(date)) {
-    archiveStatus.textContent = `Choose a date between ${FIRST_PUZZLE_DATE} and today.`;
+    archiveStatus.textContent = `Choose a valid date on or after ${FIRST_PUZZLE_DATE}.`;
     return;
   }
   dateInput.value = date;
@@ -263,7 +263,7 @@ for (let index = 0; index < MAX_MISTAKES; index++) {
 }
 renderGame();
 dateInput.min = FIRST_PUZZLE_DATE;
-dateInput.max = localDate();
+dateInput.max = LAST_PUZZLE_DATE;
 dateInput.value = game.puzzle.date;
 const requestedDate = new URLSearchParams(location.search).get('date');
 if (requestedDate === null) showDecision();

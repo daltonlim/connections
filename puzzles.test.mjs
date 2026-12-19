@@ -1,7 +1,8 @@
 import { deepEqual, equal, rejects, strictEqual, throws } from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, createPuzzleLoader, isPuzzleDate, localDate, makePuzzle, normalizeOfficialPuzzle,
+  DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, LAST_PUZZLE_DATE, createPuzzleLoader, isPuzzleDate, localDate, makePuzzle,
+  normalizeOfficialPuzzle,
 } from './puzzles.mjs';
 
 const otherDate = '2026-12-18';
@@ -24,14 +25,13 @@ function relayResponse(date) {
   return jsonResponse({ status: { http_code: 200 }, contents: JSON.stringify(officialFixture(date)) });
 }
 
-test('playable dates are real calendar days from the first puzzle through today', () => {
+test('playable dates are real calendar days from the first puzzle, including future dates', () => {
   equal(localDate(new Date(2026, 0, 5)), '2026-01-05');
-  const latest = '2026-12-19';
-  for (const date of [FIRST_PUZZLE_DATE, '2024-02-29', latest]) {
-    equal(isPuzzleDate(date, latest), true);
+  for (const date of [FIRST_PUZZLE_DATE, '2024-02-29', '2090-01-01', LAST_PUZZLE_DATE]) {
+    equal(isPuzzleDate(date), true);
   }
-  for (const date of [null, '2023-06-11', '2026-12-20', '2025-02-29', '2026-00-01', '2026-1-01']) {
-    equal(isPuzzleDate(date, latest), false);
+  for (const date of [null, '2023-06-11', '2025-02-29', '2026-00-01', '2026-1-01', '10000-01-01']) {
+    equal(isPuzzleDate(date), false);
   }
   equal(isPuzzleDate(localDate()), true);
 });
@@ -53,19 +53,23 @@ test('the starter puzzle works offline and other dates share one archive request
 });
 
 test('a date missing from the archive uses and caches that exact official puzzle', async () => {
+  const future = '2090-01-01';
   const urls = [];
   const load = createPuzzleLoader(async (url, options) => {
     urls.push(url);
     if (url === './puzzles.json') return jsonResponse({});
-    equal(new URL(url).searchParams.get('url'), 'https://www.nytimes.com/svc/connections/v2/2026-12-18.json');
+    const relay = new URL(url);
+    equal(relay.searchParams.get('url'), 'https://www.nytimes.com/svc/connections/v2/2090-01-01.json');
+    equal(relay.searchParams.get('disableCache'), 'true');
+    equal(options.cache, 'no-store');
     equal(options.credentials, 'omit');
     equal(options.referrerPolicy, 'no-referrer');
-    return relayResponse(otherDate);
+    return relayResponse(future);
   });
-  const [first, second] = await Promise.all([load(otherDate), load(otherDate)]);
-  deepEqual(first, { ...DEFAULT_PUZZLE, date: otherDate });
+  const [first, second] = await Promise.all([load(future), load(future)]);
+  deepEqual(first, { ...DEFAULT_PUZZLE, date: future });
   strictEqual(second, first);
-  strictEqual(await load(otherDate), first);
+  strictEqual(await load(future), first);
   equal(urls.length, 2);
 });
 

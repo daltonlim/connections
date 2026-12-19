@@ -1,5 +1,6 @@
 export const GROUP_SIZE = 4;
 export const FIRST_PUZZLE_DATE = '2023-06-12';
+export const LAST_PUZZLE_DATE = '9999-12-31';
 const COLORS = ['yellow', 'green', 'blue', 'purple'];
 const NYT_PUZZLES = 'https://www.nytimes.com/svc/connections/v2/';
 const CORS_RELAY = 'https://allorigins.hexlet.app/get';
@@ -27,8 +28,8 @@ export function localDate(now = new Date()) {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function isPuzzleDate(value, latest = localDate()) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < FIRST_PUZZLE_DATE || value > latest) return false;
+export function isPuzzleDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < FIRST_PUZZLE_DATE) return false;
   const parsed = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().startsWith(value);
 }
@@ -88,7 +89,9 @@ export function createPuzzleLoader(fetchPuzzle = fetch) {
   async function fetchOfficial(date) {
     const url = new URL(CORS_RELAY);
     url.searchParams.set('url', officialPuzzleUrl(date));
+    url.searchParams.set('disableCache', 'true');
     const response = await fetchPuzzle(url.href, {
+      cache: 'no-store',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(10000),
@@ -104,7 +107,7 @@ export function createPuzzleLoader(fetchPuzzle = fetch) {
 
   return async date => {
     if (date === DEFAULT_PUZZLE.date) return DEFAULT_PUZZLE;
-    if (!isPuzzleDate(date, '9999-12-31')) return undefined;
+    if (!isPuzzleDate(date)) return undefined;
     archive ??= fetchPuzzle('./puzzles.json')
       .then(response => {
         if (!response.ok) throw new Error('Puzzle archive unavailable');
