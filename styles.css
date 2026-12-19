@@ -1,0 +1,185 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #121212;
+  background: #fff;
+  --tile: #efefe6;
+  --selected: #5a594e;
+  --gap: 8px;
+  --tile-height: clamp(62px, 13vw, 82px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.game {
+  width: min(100% - 24px, 640px);
+  margin-inline: auto;
+  padding-block: clamp(48px, 22vh, 162px) 28px;
+  text-align: center;
+}
+
+.instructions {
+  margin: 0 0 23px;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: var(--tile-height);
+  gap: var(--gap);
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid #121212;
+  outline-offset: 2px;
+}
+
+.tile {
+  min-width: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tile);
+  font-size: clamp(11px, 3.25vw, 20px);
+  font-weight: 800;
+}
+
+.tile[aria-pressed="true"] {
+  background: var(--selected);
+  color: #fff;
+}
+
+.group {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  grid-column: 1 / -1;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.group h2,
+.group p {
+  margin: 0;
+}
+
+.group h2 {
+  font-size: clamp(13px, 3.4vw, 20px);
+  text-transform: uppercase;
+}
+
+.group p {
+  font-size: clamp(12px, 3vw, 16px);
+}
+
+.group--yellow { background: #f9df6d; }
+.group--green { background: #a0c35a; }
+.group--blue { background: #b0c4ef; }
+.group--purple { background: #ba81c5; }
+
+.mistakes,
+.mistake-dots,
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mistakes {
+  gap: 10px;
+  margin-top: 24px;
+  color: var(--selected);
+}
+
+.mistake-dots {
+  gap: 10px;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--selected);
+}
+
+.dot--used {
+  background: #e4e3dd;
+}
+
+.controls {
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.controls button {
+  min-height: 48px;
+  padding: 0 17px;
+  border: 1px solid currentColor;
+  border-radius: 24px;
+  background: #fff;
+  font-weight: 600;
+}
+
+.controls button:disabled {
+  color: #73736e;
+  cursor: default;
+}
+
+.controls [hidden] {
+  display: none;
+}
+
+.status {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status:not(:empty) {
+  margin-top: 12px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: #121212;
+  color: #fff;
+}
+
+.status:not(:empty) + .controls {
+  margin-top: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .controls {
+    gap: 6px;
+  }
+
+  .controls button {
+    padding-inline: 12px;
+  }
+}

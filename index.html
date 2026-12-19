@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connections</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <main class="game" aria-label="Connections">
+      <h1 class="instructions">Create four groups of four!</h1>
+      <div id="board" class="board" aria-label="Puzzle board"></div>
+      <div id="mistakes" class="mistakes">
+        <span>Mistakes Remaining:</span>
+        <span id="mistake-dots" class="mistake-dots" aria-hidden="true"></span>
+        <span id="mistake-count" class="visually-hidden"></span>
+      </div>
+      <div id="status" class="status" role="status" aria-atomic="true"></div>
+      <div class="controls">
+        <button id="shuffle" type="button">Shuffle</button>
+        <button id="deselect" type="button" disabled>Deselect All</button>
+        <button id="submit" type="button" disabled>Submit</button>
+        <button id="restart" type="button" hidden>Play Again</button>
+      </div>
+      <noscript>Enable JavaScript to play.</noscript>
+    </main>
+  </body>
+</html>
