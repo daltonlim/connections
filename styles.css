@@ -5,6 +5,10 @@
   background: #fff;
   --tile: #efefe6;
   --selected: #5a594e;
+  --yellow: #f9df6d;
+  --green: #a0c35a;
+  --blue: #b0c4ef;
+  --purple: #ba81c5;
   --gap: 8px;
   --tile-height: clamp(62px, 13vw, 82px);
 }
@@ -20,61 +24,98 @@ body {
 .game {
   width: min(100% - 24px, 640px);
   margin-inline: auto;
-  padding-block: clamp(28px, 14vh, 108px) 28px;
+  padding-block: clamp(20px, 6vh, 56px) 28px;
   text-align: center;
+}
+
+.puzzle-header {
+  margin-bottom: 20px;
+}
+
+.puzzle-header h1 {
+  margin: 0 0 5px;
+  font: 700 clamp(32px, 6vw, 46px)/1.1 Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.035em;
+}
+
+.puzzle-header time {
+  color: var(--selected);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .archive {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 8px;
-  width: min(100%, 300px);
+  gap: 8px;
+  width: min(100%, 340px);
   margin-inline: auto;
-  padding: 10px 12px 12px;
-  border: 1px solid #e3e3da;
-  border-radius: 14px;
-  background: #f7f7f2;
-  text-align: left;
 }
 
-.archive label {
-  grid-column: 1 / -1;
-  color: var(--selected);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.date-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
 }
 
 .archive input,
 .archive button {
   min-height: 44px;
-  border: 1px solid transparent;
-  border-radius: 8px;
   font: inherit;
 }
 
-.archive input {
+.archive input,
+.archive .date-trigger {
+  grid-column: 2;
+  grid-row: 1;
   width: 100%;
   min-width: 0;
+  margin: 0;
   padding-inline: 10px;
-  border-color: #b6b5aa;
-  background: #fff;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--tile);
   color: #121212;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.archive .date-trigger:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.date-trigger svg {
+  flex: none;
 }
 
 .archive button {
+  border: 1px solid currentColor;
+  border-radius: 24px;
   padding-inline: 16px;
-  background: #24231f;
-  color: #fff;
+  background: #fff;
   font-size: 14px;
   font-weight: 700;
 }
 
-.archive button:hover {
-  background: var(--selected);
+.archive button:hover:not(:disabled) {
+  background: var(--tile);
+}
+
+.archive .date-step {
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.archive .date-step:disabled {
+  color: #77766c;
+  cursor: default;
 }
 
 .archive input:focus-visible {
@@ -82,15 +123,135 @@ body {
   outline-offset: 2px;
 }
 
+.archive .date-trigger:hover {
+  background: #e3e3da;
+}
+
 .archive-status {
-  min-height: 1.2em;
-  margin: 6px 0 12px;
+  min-height: 1.25em;
+  margin: 5px 0 8px;
   color: var(--selected);
   font-size: 13px;
 }
 
+.calendar-dialog {
+  width: min(100% - 24px, 360px);
+  max-height: calc(100% - 24px);
+  padding: clamp(12px, 4vw, 22px);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 18%);
+  color: inherit;
+}
+
+.calendar-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.calendar-dialog h2 {
+  margin: 0 0 14px;
+  font-size: 21px;
+}
+
+.calendar-navigation {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto 36px;
+  gap: 6px;
+}
+
+.calendar-navigation select,
+.calendar-navigation button,
+.calendar-actions button {
+  min-height: 36px;
+  border: 1px solid currentColor;
+  border-radius: 18px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.calendar-navigation select {
+  min-width: 0;
+  padding-inline: 5px;
+}
+
+.calendar-navigation button {
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.calendar-navigation button:disabled {
+  color: #77766c;
+  cursor: default;
+}
+
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekdays {
+  margin: 14px 0 6px;
+  color: var(--selected);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.calendar-days button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tile);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.calendar-days button:hover:not(:disabled) {
+  background: var(--yellow);
+}
+
+.calendar-days button[aria-current="date"] {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+
+.calendar-days button[aria-pressed="true"] {
+  background: var(--selected);
+  color: #fff;
+}
+
+.calendar-days button[aria-pressed="true"]:hover {
+  background: #414037;
+}
+
+.calendar-days button:disabled {
+  background: #f7f7f2;
+  color: #77766c;
+  cursor: default;
+}
+
+.calendar-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.calendar-actions button {
+  padding-inline: 14px;
+}
+
+#calendar-today {
+  border-color: transparent;
+  background: var(--yellow);
+}
+
 .instructions {
-  margin: 0 0 23px;
+  margin: 0;
   font-size: 18px;
   font-weight: 400;
 }
@@ -164,10 +325,10 @@ button:focus-visible {
   font-size: clamp(12px, 3vw, 16px);
 }
 
-.group--yellow { background: #f9df6d; }
-.group--green { background: #a0c35a; }
-.group--blue { background: #b0c4ef; }
-.group--purple { background: #ba81c5; }
+.group--yellow { background: var(--yellow); }
+.group--green { background: var(--green); }
+.group--blue { background: var(--blue); }
+.group--purple { background: var(--purple); }
 
 .mistakes,
 .mistake-dots,
@@ -265,24 +426,25 @@ button:focus-visible {
   color: #fff;
 }
 
+.feedback-slot {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding-block: 4px;
+}
+
 .status {
   width: max-content;
   max-width: 100%;
-  margin-inline: auto;
   font-size: 14px;
   font-weight: 600;
 }
 
 .status:not(:empty) {
-  margin-top: 12px;
   padding: 7px 12px;
   border-radius: 6px;
   background: #121212;
   color: #fff;
-}
-
-.status:not(:empty) + .controls {
-  margin-top: 12px;
 }
 
 .visually-hidden {
@@ -296,6 +458,11 @@ button:focus-visible {
 }
 
 @media (max-width: 360px) {
+  .archive .date-trigger:not([hidden]) {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+
   .controls {
     gap: 6px;
   }

@@ -27,7 +27,7 @@ jobs:
       - name: Stage static files
         run: |
           mkdir -p _site
-          cp index.html styles.css app.mjs game.mjs puzzles.mjs _site/
+          cp index.html styles.css app.mjs calendar.mjs game.mjs puzzles.mjs _site/
           node scripts/prepare-puzzles.mjs _site/puzzles.json
       - uses: actions/upload-pages-artifact@v5.0.1
         with:

@@ -2,7 +2,7 @@
 
 A standalone, dependency-free recreation of the four-by-four word game in the screenshot. The original board is included, and your progress is saved in your browser.
 
-Play at [daltonlim.github.io/connections](https://daltonlim.github.io/connections/). Choose a **Puzzle date** and click **Load**. Upcoming dates work if the official endpoint has a puzzle for them. Each date has its own saved progress and shareable link.
+Play at [daltonlim.github.io/connections](https://daltonlim.github.io/connections/). Choose a **Puzzle date** and click **Load**, or use the arrows beside the date picker to move one day at a time. The heading shows which puzzle is loaded. Upcoming dates work if the official endpoint has a puzzle for them. Each date has its own saved progress and shareable link.
 
 ## Run locally
 

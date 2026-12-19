@@ -1,6 +1,7 @@
 import {
   MAX_MISTAKES, chooseEnd, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
+import { adjacentPuzzleDate, formatPuzzleDate, setupCalendar } from './calendar.mjs';
 import { DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, LAST_PUZZLE_DATE, createPuzzleLoader, isPuzzleDate } from './puzzles.mjs';
 
 const board = document.querySelector('#board');
@@ -19,6 +20,9 @@ const keepPlayingButton = document.querySelector('#keep-playing');
 const showAnswersButton = document.querySelector('#show-answers');
 const archiveForm = document.querySelector('#archive');
 const dateInput = document.querySelector('#puzzle-date');
+const activeDate = document.querySelector('#active-puzzle-date');
+const previousDay = document.querySelector('#previous-day');
+const nextDay = document.querySelector('#next-day');
 const archiveStatus = document.querySelector('#archive-status');
 const loadPuzzle = createPuzzleLoader();
 const arrowOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -GROUP_SIZE, ArrowDown: GROUP_SIZE };
@@ -121,6 +125,11 @@ function renderState() {
 }
 
 function renderGame() {
+  const { date } = game.puzzle;
+  if (activeDate.dateTime !== date) {
+    activeDate.dateTime = date;
+    activeDate.textContent = formatPuzzleDate(date);
+  }
   renderBoard();
   renderState();
   status.textContent = messages[result(game)] ?? '';
@@ -155,6 +164,21 @@ function updateSelection(next) {
   renderState();
 }
 
+function dateToStep(offset) {
+  const selected = dateInput.value;
+  return adjacentPuzzleDate(isPuzzleDate(selected) ? selected : game.puzzle.date, offset);
+}
+
+function updateDayButtons() {
+  previousDay.disabled = !dateToStep(-1);
+  nextDay.disabled = !dateToStep(1);
+}
+
+function browseDay(offset) {
+  const date = dateToStep(offset);
+  if (date) showDate(date);
+}
+
 async function showDate(date) {
   const request = ++currentRequest;
   if (!isPuzzleDate(date)) {
@@ -162,12 +186,14 @@ async function showDate(date) {
     return;
   }
   dateInput.value = date;
+  syncCalendar();
+  updateDayButtons();
   archiveStatus.textContent = `Loading ${date}…`;
   try {
     const puzzle = await loadPuzzle(date);
     if (request !== currentRequest) return;
     if (!puzzle) {
-      archiveStatus.textContent = `No puzzle available for ${date}. Still showing ${game.puzzle.date}.`;
+      archiveStatus.textContent = `No puzzle available for ${formatPuzzleDate(date)}.`;
       return;
     }
     if (date !== game.puzzle.date) {
@@ -180,10 +206,10 @@ async function showDate(date) {
     const url = new URL(location.href);
     url.searchParams.set('date', date);
     history.replaceState(null, '', url);
-    archiveStatus.textContent = `Showing ${date}.`;
+    archiveStatus.textContent = '';
   } catch {
     if (request === currentRequest) {
-      archiveStatus.textContent = `Could not load the puzzle for ${date}. Try again. Still showing ${game.puzzle.date}.`;
+      archiveStatus.textContent = `Could not load the puzzle for ${formatPuzzleDate(date)}. Try again.`;
     }
   }
 }
@@ -192,6 +218,10 @@ archiveForm.addEventListener('submit', event => {
   event.preventDefault();
   showDate(dateInput.value);
 });
+
+dateInput.addEventListener('change', updateDayButtons);
+previousDay.addEventListener('click', () => browseDay(-1));
+nextDay.addEventListener('click', () => browseDay(1));
 
 decideButton.addEventListener('click', showDecision);
 keepPlayingButton.addEventListener('click', () => applyDecision('unlimited'));
@@ -265,6 +295,8 @@ renderGame();
 dateInput.min = FIRST_PUZZLE_DATE;
 dateInput.max = LAST_PUZZLE_DATE;
 dateInput.value = game.puzzle.date;
+const syncCalendar = setupCalendar(dateInput);
+updateDayButtons();
 const requestedDate = new URLSearchParams(location.search).get('date');
 if (requestedDate === null) showDecision();
 else showDate(requestedDate).then(showDecision);
