@@ -18,7 +18,7 @@
       <h1 class="instructions">Create four groups of four!</h1>
       <div id="board" class="board" aria-label="Puzzle board"></div>
       <div id="mistakes" class="mistakes">
-        <span>Mistakes Remaining:</span>
+        <span id="mistake-label">Mistakes Remaining:</span>
         <span id="mistake-dots" class="mistake-dots" aria-hidden="true"></span>
         <span id="mistake-count" class="visually-hidden"></span>
       </div>
@@ -27,8 +27,18 @@
         <button id="shuffle" type="button">Shuffle</button>
         <button id="deselect" type="button" disabled>Deselect All</button>
         <button id="submit" type="button" disabled>Submit</button>
+        <button id="decide" type="button" hidden>Choose How to Continue</button>
         <button id="restart" type="button" hidden>Play Again</button>
       </div>
+      <dialog id="end-dialog" class="end-dialog" aria-labelledby="end-title" aria-describedby="end-description final-hint">
+        <h2 id="end-title">Out of mistakes</h2>
+        <p id="final-hint" class="final-hint"></p>
+        <p id="end-description">Keep solving with unlimited retries, or reveal the remaining answers.</p>
+        <div class="decision-actions">
+          <button id="keep-playing" type="button" autofocus>Unlimited Retries</button>
+          <button id="show-answers" type="button">Show Answers</button>
+        </div>
+      </dialog>
       <noscript>Enable JavaScript to play.</noscript>
     </main>
   </body>

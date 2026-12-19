@@ -1,16 +1,22 @@
 import {
-  MAX_MISTAKES, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
+  MAX_MISTAKES, chooseEnd, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
 import { DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, createPuzzleLoader, isPuzzleDate, localDate } from './puzzles.mjs';
 
 const board = document.querySelector('#board');
 const dots = document.querySelector('#mistake-dots');
+const mistakeLabel = document.querySelector('#mistake-label');
 const mistakeCount = document.querySelector('#mistake-count');
 const status = document.querySelector('#status');
 const shuffleButton = document.querySelector('#shuffle');
 const deselectButton = document.querySelector('#deselect');
 const submitButton = document.querySelector('#submit');
+const decideButton = document.querySelector('#decide');
 const restartButton = document.querySelector('#restart');
+const endDialog = document.querySelector('#end-dialog');
+const finalHint = document.querySelector('#final-hint');
+const keepPlayingButton = document.querySelector('#keep-playing');
+const showAnswersButton = document.querySelector('#show-answers');
 const archiveForm = document.querySelector('#archive');
 const dateInput = document.querySelector('#puzzle-date');
 const archiveStatus = document.querySelector('#archive-status');
@@ -21,7 +27,8 @@ const messages = {
   duplicate: 'Already guessed!',
   'one-away': 'One away! Three words in your last guess belong together.',
   incorrect: 'Not quite!',
-  lost: 'Out of mistakes. Here are the answers.',
+  'out-of-mistakes': 'Out of mistakes.',
+  lost: 'Here are the answers.',
   won: 'You found all four groups!',
 };
 
@@ -43,7 +50,8 @@ function loadProgress(puzzle) {
 
 function save() {
   try {
-    localStorage.setItem(storageKey(game.puzzle), JSON.stringify({ order: game.order, attempts: game.attempts }));
+    const { order, attempts, endChoice } = game;
+    localStorage.setItem(storageKey(game.puzzle), JSON.stringify({ order, attempts, endChoice }));
   } catch {
     // The puzzle still works if browser storage is unavailable.
   }
@@ -86,23 +94,58 @@ function renderBoard() {
   if (outcome === 'lost') {
     groups.push(...game.puzzle.groups.map((_, index) => index).filter(index => !groups.includes(index)));
   }
-  tiles = outcome === 'playing' ? remainingWords(game).map(wordTile) : [];
+  tiles = outcome === 'lost' || outcome === 'won' ? [] : remainingWords(game).map(wordTile);
   board.replaceChildren(...groups.map(groupRow), ...tiles);
 }
 
 function renderState() {
+  const outcome = result(game);
+  const waiting = outcome === 'out-of-mistakes';
+  const finished = outcome !== 'playing' && !waiting;
   for (const tile of tiles) {
     tile.setAttribute('aria-pressed', String(game.selected.includes(tile.dataset.word)));
+    tile.disabled = waiting;
   }
-  const finished = result(game) !== 'playing';
-  shuffleButton.hidden = deselectButton.hidden = submitButton.hidden = finished;
+  shuffleButton.hidden = deselectButton.hidden = submitButton.hidden = outcome !== 'playing';
+  decideButton.hidden = !waiting;
   restartButton.hidden = !finished;
   submitButton.disabled = game.selected.length !== GROUP_SIZE;
   deselectButton.disabled = !game.selected.length;
   for (const [index, dot] of [...dots.children].entries()) {
     dot.classList.toggle('dot--used', index >= game.mistakes);
   }
-  mistakeCount.textContent = String(game.mistakes);
+  const unlimited = game.endChoice === 'unlimited';
+  dots.hidden = unlimited;
+  mistakeLabel.textContent = unlimited ? 'Unlimited retries' : 'Mistakes Remaining:';
+  mistakeCount.textContent = unlimited ? '' : String(game.mistakes);
+}
+
+function renderGame() {
+  renderBoard();
+  renderState();
+  status.textContent = messages[result(game)] ?? '';
+}
+
+function showDecision() {
+  if (result(game) !== 'out-of-mistakes' || endDialog.open) return;
+  finalHint.textContent = game.lastFeedback === 'one-away' ? messages['one-away'] : '';
+  endDialog.showModal();
+}
+
+function applyDecision(choice) {
+  const next = chooseEnd(game, choice);
+  if (next === game) return;
+  game = next;
+  save();
+  endDialog.close();
+  if (choice === 'answers') {
+    renderGame();
+    restartButton.focus();
+  } else {
+    renderState();
+    status.textContent = game.lastFeedback === 'one-away' ? messages['one-away'] : '';
+    tiles[0]?.focus();
+  }
 }
 
 function updateSelection(next) {
@@ -130,9 +173,9 @@ async function showDate(date) {
     if (date !== game.puzzle.date) {
       game = loadProgress(puzzle);
       save();
-      renderBoard();
-      renderState();
-      status.textContent = messages[result(game)] ?? '';
+      endDialog.close();
+      renderGame();
+      showDecision();
     }
     const url = new URL(location.href);
     url.searchParams.set('date', date);
@@ -148,6 +191,13 @@ async function showDate(date) {
 archiveForm.addEventListener('submit', event => {
   event.preventDefault();
   showDate(dateInput.value);
+});
+
+decideButton.addEventListener('click', showDecision);
+keepPlayingButton.addEventListener('click', () => applyDecision('unlimited'));
+showAnswersButton.addEventListener('click', () => applyDecision('answers'));
+endDialog.addEventListener('close', () => {
+  if (result(game) === 'out-of-mistakes' && !endDialog.open) decideButton.focus();
 });
 
 board.addEventListener('click', event => {
@@ -191,21 +241,18 @@ submitButton.addEventListener('click', () => {
     save();
   }
 
-  if (feedback === 'correct' || outcome === 'lost') renderBoard();
+  if (feedback === 'correct') renderBoard();
   renderState();
-  status.textContent = outcome === 'lost' && feedback === 'one-away'
-    ? `One away! ${messages.lost}`
-    : messages[outcome] ?? messages[feedback] ?? '';
-  if (outcome !== 'playing') restartButton.focus();
+  status.textContent = messages[outcome] ?? messages[feedback] ?? '';
+  if (outcome === 'out-of-mistakes') showDecision();
+  else if (outcome === 'won') restartButton.focus();
   else if (feedback === 'correct') tiles[0]?.focus();
 });
 
 restartButton.addEventListener('click', () => {
   game = newGame(game.puzzle);
   save();
-  renderBoard();
-  renderState();
-  status.textContent = '';
+  renderGame();
   tiles[0]?.focus();
 });
 
@@ -214,11 +261,10 @@ for (let index = 0; index < MAX_MISTAKES; index++) {
   dot.className = 'dot';
   dots.append(dot);
 }
-renderBoard();
-renderState();
-status.textContent = messages[result(game)] ?? '';
+renderGame();
 dateInput.min = FIRST_PUZZLE_DATE;
 dateInput.max = localDate();
 dateInput.value = game.puzzle.date;
 const requestedDate = new URLSearchParams(location.search).get('date');
-if (requestedDate !== null) showDate(requestedDate);
+if (requestedDate === null) showDecision();
+else showDate(requestedDate).then(showDecision);

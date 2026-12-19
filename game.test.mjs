@@ -1,7 +1,7 @@
 import { deepEqual, equal, notDeepEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MAX_MISTAKES, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
+  MAX_MISTAKES, chooseEnd, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
 import { DEFAULT_PUZZLE } from './puzzles.mjs';
 
@@ -19,7 +19,8 @@ function guess(game, words) {
 }
 
 function saved(game) {
-  return JSON.parse(JSON.stringify({ order: game.order, attempts: game.attempts }));
+  const { order, attempts, endChoice } = game;
+  return JSON.parse(JSON.stringify({ order, attempts, endChoice }));
 }
 
 test('the initial board and answer groups contain the same 16 unique words', () => {
@@ -70,16 +71,54 @@ test('solved words leave the grid and completing all four groups wins', () => {
   deepEqual(restoreGame(saved(completed)), completed);
 });
 
-test('using all four mistakes ends the game and progress can be restored', () => {
+test('using all four mistakes pauses the game without revealing answers', () => {
   const beforeLastGuess = misses.slice(1).reduce((game, words) => guess(game, words).game, newGame());
-  const { game: lost, feedback } = guess(beforeLastGuess, oneAway);
+  const { game: paused, feedback } = guess(beforeLastGuess, oneAway);
   equal(feedback, 'one-away');
-  equal(lost.mistakes, 0);
-  equal(result(lost), 'lost');
-  strictEqual(toggleWord(lost, WORDS[0]), lost);
-  strictEqual(shuffle(lost), lost);
-  deepEqual(submit(lost), { game: lost, feedback: 'incomplete' });
-  deepEqual(restoreGame(saved(lost)), deselect(lost));
+  equal(paused.lastFeedback, 'one-away');
+  equal(paused.mistakes, 0);
+  equal(result(paused), 'out-of-mistakes');
+  deepEqual(remainingWords(paused), WORDS);
+  strictEqual(toggleWord(paused, WORDS[0]), paused);
+  strictEqual(shuffle(paused), paused);
+  deepEqual(submit(paused), { game: paused, feedback: 'incomplete' });
+  deepEqual(restoreGame({ order: paused.order, attempts: paused.attempts }), deselect(paused));
+  strictEqual(chooseEnd(paused, 'invalid'), paused);
+
+  const revealed = chooseEnd(paused, 'answers');
+  equal(result(revealed), 'lost');
+  deepEqual(restoreGame(saved(revealed)), deselect(revealed));
+  strictEqual(chooseEnd(revealed, 'unlimited'), revealed);
+});
+
+test('unlimited retries retain solved groups and allow continued play after more misses', () => {
+  const initial = newGame();
+  strictEqual(chooseEnd(initial, 'unlimited'), initial);
+  const solved = guess(initial, GROUPS[0].words).game;
+  const wrongGuesses = [
+    oneAway,
+    ['FISH', 'TAG', 'CANCEL', 'LEG'],
+    ['CAPTION', 'FISH', 'ROOT', 'AQUARIUM'],
+    ['FILTER', 'ROOT', 'FERRET', 'ARIEL'],
+    ['TAG', 'FUMBLE', 'AQUARIUM', 'LEG'],
+    ['STICKER', 'FISH', 'ARIEL', 'LEG'],
+    ['CAPTION', 'ROOT', 'CANCEL', 'ARIEL'],
+    ['FILTER', 'FUMBLE', 'CANCEL', 'AQUARIUM'],
+  ];
+  const paused = wrongGuesses.slice(0, MAX_MISTAKES).reduce((game, words) => guess(game, words).game, solved);
+  const continued = chooseEnd(paused, 'unlimited');
+  equal(result(continued), 'playing');
+  deepEqual(continued.solved, [0]);
+  deepEqual(restoreGame(saved(continued)), deselect(continued));
+  const later = wrongGuesses.slice(MAX_MISTAKES).reduce((game, words) => guess(game, words).game, continued);
+  equal(later.mistakes, 0);
+  equal(later.attempts.length, 9);
+  equal(result(later), 'playing');
+  deepEqual(restoreGame(saved(later)), deselect(later));
+
+  const won = GROUPS.slice(1).reduce((game, group) => guess(game, group.words).game, later);
+  equal(result(won), 'won');
+  deepEqual(restoreGame(saved(won)), won);
 });
 
 test('shuffle preserves selected words, solved groups, and the set of remaining words', () => {
@@ -106,6 +145,9 @@ test('invalid saved data starts a fresh game', () => {
     { ...valid, attempts: [['FISH']] },
     { ...valid, attempts: [...misses, GROUPS[0].words] },
     { ...valid, attempts: [oneAway, oneAway] },
+    { ...valid, endChoice: 'unlimited' },
+    { ...valid, endChoice: 'answers' },
+    { ...valid, endChoice: 'invalid' },
   ];
   for (const progress of invalid) {
     deepEqual(restoreGame(progress), newGame());

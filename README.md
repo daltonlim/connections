@@ -12,7 +12,7 @@ node scripts/prepare-puzzles.mjs
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Pick four words that share a connection, then press **Submit**. If exactly three belong to the same group, you'll see **One away!** You have four mistakes to find all four groups. Shuffle reorders the remaining words without changing your selections.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Pick four words that share a connection, then press **Submit**. If exactly three belong to the same group, you'll see **One away!** After four mistakes, choose **Unlimited Retries** to keep your solved groups and continue, or **Show Answers** to reveal the remaining groups. Shuffle reorders the remaining words without changing your selections.
 
 Use Tab or the arrow keys to navigate word tiles, Enter or Space to select, and Escape to clear your selection.
 
