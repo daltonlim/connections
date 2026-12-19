@@ -16,7 +16,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Pick four words that share 
 
 Use Tab or the arrow keys to navigate word tiles, Enter or Space to select, and Escape to clear your selection.
 
-The archive starts on June 12, 2023. The Pages workflow refreshes it daily using the [Connections Answers archive](https://github.com/Eyefyre/NYT-Connections-Answers) and the official New York Times puzzle JSON for gaps and image puzzles. The screenshot puzzle is bundled and works without the generated archive.
+The archive starts on June 12, 2023. The Pages workflow refreshes it daily using the [Connections Answers archive](https://github.com/Eyefyre/NYT-Connections-Answers) and the official New York Times puzzle JSON for gaps and image puzzles. If a date is missing from the deployed archive, the browser requests that date's official puzzle via Hexlet's AllOrigins relay because the NYT endpoint does not allow cross-origin browser reads from GitHub Pages. The request sends only the public puzzle URL, without credentials or saved progress. The screenshot puzzle is bundled and works offline.
 
 ## Test
 

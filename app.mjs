@@ -183,7 +183,7 @@ async function showDate(date) {
     archiveStatus.textContent = `Showing ${date}.`;
   } catch {
     if (request === currentRequest) {
-      archiveStatus.textContent = `Could not load the archive. Try again. Still showing ${game.puzzle.date}.`;
+      archiveStatus.textContent = `Could not load the puzzle for ${date}. Try again. Still showing ${game.puzzle.date}.`;
     }
   }
 }
