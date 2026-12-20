@@ -2,7 +2,9 @@ import {
   MAX_MISTAKES, chooseEnd, deselect, newGame, remainingWords, restoreGame, result, shuffle, submit, toggleWord,
 } from './game.mjs';
 import { adjacentPuzzleDate, formatPuzzleDate, setupCalendar } from './calendar.mjs';
-import { DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, LAST_PUZZLE_DATE, createPuzzleLoader, isPuzzleDate } from './puzzles.mjs';
+import {
+  DEFAULT_PUZZLE, FIRST_PUZZLE_DATE, GROUP_SIZE, LAST_PUZZLE_DATE, createPuzzleLoader, isPuzzleDate, localDate,
+} from './puzzles.mjs';
 
 const board = document.querySelector('#board');
 const dots = document.querySelector('#mistake-dots');
@@ -202,17 +204,17 @@ function browseDay(offset) {
   if (date) showDate(date);
 }
 
-async function showDate(date) {
+async function showDate(date, { updateUrl = true } = {}) {
   const request = ++currentRequest;
-  if (!isPuzzleDate(date)) {
-    archiveStatus.textContent = `Choose a valid date on or after ${FIRST_PUZZLE_DATE}.`;
-    return;
-  }
-  dateInput.value = date;
-  syncCalendar();
-  updateDayButtons();
-  archiveStatus.textContent = `Loading ${date}…`;
   try {
+    if (!isPuzzleDate(date)) {
+      archiveStatus.textContent = `Choose a valid date on or after ${FIRST_PUZZLE_DATE}.`;
+      return;
+    }
+    dateInput.value = date;
+    syncCalendar();
+    updateDayButtons();
+    archiveStatus.textContent = `Loading ${date}…`;
     const puzzle = await loadPuzzle(date);
     if (request !== currentRequest) return;
     if (!puzzle) {
@@ -226,13 +228,20 @@ async function showDate(date) {
       renderGame();
       showDecision();
     }
-    const url = new URL(location.href);
-    url.searchParams.set('date', date);
-    history.replaceState(null, '', url);
+    if (updateUrl) {
+      const url = new URL(location.href);
+      url.searchParams.set('date', date);
+      history.replaceState(null, '', url);
+    }
     archiveStatus.textContent = '';
   } catch {
     if (request === currentRequest) {
       archiveStatus.textContent = `Could not load the puzzle for ${formatPuzzleDate(date)}. Try again.`;
+    }
+  } finally {
+    if (request === currentRequest && !activeDate.dateTime) {
+      renderGame();
+      showDecision();
     }
   }
 }
@@ -318,12 +327,11 @@ for (let index = 0; index < MAX_MISTAKES; index++) {
   dot.className = 'dot';
   dots.append(dot);
 }
-renderGame();
+const initialDate = new URLSearchParams(location.search).get('date') ?? localDate();
+controls.inert = true;
 dateInput.min = FIRST_PUZZLE_DATE;
 dateInput.max = LAST_PUZZLE_DATE;
-dateInput.value = game.puzzle.date;
+dateInput.value = isPuzzleDate(initialDate) ? initialDate : game.puzzle.date;
 const syncCalendar = setupCalendar(dateInput);
 updateDayButtons();
-const requestedDate = new URLSearchParams(location.search).get('date');
-if (requestedDate === null) showDecision();
-else showDate(requestedDate).then(showDecision);
+showDate(initialDate, { updateUrl: false });
